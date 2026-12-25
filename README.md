@@ -2,6 +2,8 @@
 
 A 3D game where you find animals by ear. Something calls from the grass, you turn until it sounds dead ahead, then you point. The closer you are, the more you score.
 
+[Play it in your browser](https://apparlim.github.io/sound-field/)
+
 ![Turning toward a sound and finding a dog](screenshots/play.gif)
 
 I built it after reading through [AV3D-Harness](https://github.com/yoyomimi/av3d-harness), a research repo about making 3D scenes sound as real as they look. That project needs a GPU and a pile of setup. I wanted to play with the same idea in a browser tab.
@@ -9,6 +11,8 @@ I built it after reading through [AV3D-Harness](https://github.com/yoyomimi/av3d
 Wear headphones. Speakers won't work, because both ears end up hearing everything.
 
 ## Running it
+
+The link at the top is the quickest way. If you want your own copy:
 
 ```bash
 git clone https://github.com/Apparlim/sound-field.git
