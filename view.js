@@ -21,6 +21,19 @@ function makeView(canvas, animals) {
   ['field', 'mira-title-body', 'mira-title-scarf', 'mira-back-body', 'mira-back-scarf', 'grass-0', 'grass-1', 'grass-2', ...animals].forEach(load);
   const ready = img => img.complete && img.naturalWidth > 0;
 
+  // Sunlight from the top left and a darker bottom edge. Painted once, very small, then stretched:
+  // a full-size CSS gradient here halved the speed on a laptop without a working graphics chip.
+  const light = document.createElement('canvas');
+  light.width = 160; light.height = 90;
+  {
+    const l = light.getContext('2d'), sun = l.createRadialGradient(0, 0, 0, 0, 0, 1), low = l.createLinearGradient(0, 65, 0, 90);
+    low.addColorStop(0, '#0a1a0c00'); low.addColorStop(1, '#0a1a0c66');
+    l.fillStyle = low; l.fillRect(0, 0, 160, 90);
+    sun.addColorStop(0, '#fff3b8b0'); sun.addColorStop(.62, '#fff3b800');
+    l.setTransform(144, 0, 0, 72, 19, -7);
+    l.fillStyle = sun; l.fillRect(-1, -1, 3, 3);
+  }
+
   // Loose tufts of grass that sway in front of the painted field, furthest first
   let seed = 5;
   const rand = (a, b) => a + (b - a) * ((seed = seed * 16807 % 2147483647) / 2147483647);
@@ -53,7 +66,7 @@ function makeView(canvas, animals) {
 
     draw(dt, title) {
       if (!W) resize();
-      const began = performance.now(), tall = innerHeight > innerWidth, phone = innerWidth <= 620;
+      const tall = innerHeight > innerWidth, phone = innerWidth <= 620;
       if (!STILL) time += dt;
       const half = tall ? .6 : .445, middle = title && phone ? -.36 : -.13;
       unit = H / 2 / half;                              // pixels per unit of slope
@@ -124,10 +137,12 @@ function makeView(canvas, animals) {
         g.fillStyle = '#fffbe3dd'; g.beginPath(); g.arc(x, y, r * .8, 0, TURN); g.fill();
       }
 
-      // very slow computer? draw a smaller picture
-      spent += performance.now() - began;
+      g.drawImage(light, 0, 0, W, H);
+
+      // slow computer? draw a smaller picture
+      spent += dt * 1000;
       if (++frames === 40) {
-        if (spent / frames > 14 && detail > .5) { detail -= .15; resize(); }
+        if (spent / frames > 32 && detail > .6) { detail -= .15; resize(); }
         spent = frames = 0;
       }
     },
