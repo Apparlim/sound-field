@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sound field</title>
+<meta name="claude:search" content="A 3D headphone game in a sunny grass field, seen from behind a young explorer. An animal calls from somewhere around you, you turn until it sounds straight ahead, then point. It has four levels, a round map, a speech box, bold outlined text and a score out of 500. A sound localization or 3D audio adventure game.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="on-title">
+<canvas id="view" tabindex="0" aria-label="The field. Drag, or use the left and right arrow keys, to turn around."></canvas>
+<div class="shade"></div>
+
+<div id="log" aria-hidden="true"></div>
+
+<div id="compass" class="in-game">
+  <svg id="map" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
+  <p id="quest"></p>
+</div>
+
+<div id="chevron" class="in-game" aria-hidden="true"></div>
+
+<section id="title">
+  <h1>Sound field</h1>
+  <p>Put on headphones. Find the animal with your ears.</p>
+  <div class="ears"><span>Test:</span><button id="testLeft">Left ear</button><button id="testRight">Right ear</button></div>
+  <div id="levels"></div>
+</section>
+
+<section id="talk" class="in-game">
+  <div class="box"><b id="speaker">Mira</b><p id="line" aria-live="polite"></p></div>
+  <div class="keys">
+    <button id="left" aria-label="Turn left">◀</button>
+    <button id="right" aria-label="Turn right">▶</button>
+    <button id="listen"><kbd>R</kbd><span id="listenText">Listen again</span></button>
+    <button id="point" class="main"><kbd>Space</kbd><span id="pointText">It's this way!</span></button>
+  </div>
+  <button id="quit">Leave</button>
+</section>
+
+<section id="result" hidden>
+  <p id="resultLevel"></p>
+  <strong id="total"></strong>
+  <p>out of 500</p>
+  <p id="resultText"></p>
+  <div class="keys"><button id="again" class="main">Play again</button><button id="onward">Next level</button><button id="toTitle">All levels</button></div>
+</section>
+
+<div id="notice" role="status"></div>
+<script src="vendor/three.min.js"></script>
+<script src="logic.js"></script>
+<script src="sounds.js"></script>
+<script src="icons.js"></script>
+<script src="models.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
