@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Picture maker</title>
+<canvas id="c"></canvas>
+<script src="vendor/three.min.js"></script>
+<script src="models.js"></script>
+<script src="world.js"></script>
+<script>
+// Renders the field and characters to pictures. render.py calls these functions and saves the results.
+// Pictures are measured in "slope": how far something is up or sideways, divided by how far away it is.
+const w = makeWorld(document.getElementById('c'));
+const EYE = 2.35, NEAR = .05;
+w.renderer.setPixelRatio(1);
+
+function shoot(x0, x1, y0, y1, width, height) {
+  const c = w.camera;
+  c.updateMatrixWorld();
+  c.projectionMatrix.makePerspective(x0 * NEAR, x1 * NEAR, y1 * NEAR, y0 * NEAR, NEAR, 500);
+  c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+  w.renderer.setSize(width, height, false);
+  w.renderer.render(w.scene, c);
+  return w.renderer.domElement.toDataURL('image/png');
+}
+
+// One thin upright slice of the view in every direction
+function slice(i, n, y0, y1, width, height) {
+  w.hero.visible = false;
+  const a = i / n * Math.PI * 2, half = Math.tan(Math.PI / n);
+  w.camera.position.set(0, EYE, 0);
+  w.camera.rotation.set(0, -a, 0);
+  const png = shoot(-half, half, y0, y1, width, height);
+  w.renderer.shadowMap.autoUpdate = false;
+  return png;
+}
+
+function only(...keep) {
+  for (const o of w.scene.children) o.visible = o.isLight || keep.includes(o);
+  w.renderer.setClearColor(0, 0);
+}
+
+// Mira from behind, 4.6 m ahead. Her scarf is a separate picture so it can wave.
+function hero(turn, part, box, width, height) {
+  only(w.hero);
+  w.hero.rotation.y = turn;
+  for (const o of w.hero.children) o.visible = (o === w.hero.scarf) === (part === 'scarf');
+  w.camera.position.set(0, EYE, 4.6);
+  w.camera.rotation.set(0, 0, 0);
+  return shoot(...box, width, height);
+}
+function animal(name, size) {
+  const g = makeAnimal(name);
+  w.scene.add(g);
+  only(g);
+  w.camera.position.set(0, 1.6, 7);
+  w.camera.rotation.set(0, 0, 0);
+  const png = shoot(-.8 / 7, .8 / 7, -1.75 / 7, -.15 / 7, size, size);
+  w.scene.remove(g);
+  return png;
+}
+function tuft(turn, size) {
+  only(w.grass);
+  w.grass.count = 1;
+  w.place.position.set(0, 0, 0); w.place.rotation.set(0, turn, 0); w.place.scale.setScalar(1); w.place.updateMatrix();
+  w.grass.setMatrixAt(0, w.place.matrix);
+  w.grass.instanceMatrix.needsUpdate = true;
+  w.grass.receiveShadow = false;
+  w.grass.material.needsUpdate = true;
+  w.camera.position.set(0, 1.2, 3);
+  w.camera.rotation.set(0, 0, 0);
+  return shoot(-.35 / 3, .35 / 3, -1.22 / 3, -.52 / 3, size, size);
+}
+</script>

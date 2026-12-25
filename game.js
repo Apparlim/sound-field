@@ -1,19 +1,8 @@
 {
   const $ = id => document.getElementById(id);
   const names = Object.keys(ANIMALS), CHASE_SECONDS = 3.6;
-  let world;
-
-  // If 3D won't start or crashes, the sounds, the map and the buttons still work.
-  function no3D() {
-    world = null;
-    $('view').style.visibility = 'hidden';
-    $('title').querySelector('p').textContent = "The 3D field couldn't start. Close and reopen your browser to bring it back. You can still play with the sounds and the map.";
-  }
-  $('view').addEventListener('webglcontextlost', () => {
-    try { localStorage.setItem('sound-field-lite', '1'); } catch {}   // use the simpler field next time
-    no3D();
-  });
-  try { world = makeWorld($('view')); } catch (e) { console.error(e); no3D(); }
+  const world = makeView($('view'), names);
+  addEventListener('resize', () => world.resize());
 
   let speaker = null;
   const getSpeaker = () => speaker ??= new Speaker();
@@ -52,7 +41,7 @@
   $('map').innerHTML = `<defs><clipPath id="disc"><circle r="50"/></clipPath></defs>
     <circle r="57" fill="#17241a"/><circle r="54" fill="#ffd23f"/><circle r="50" fill="#8fc15a"/>
     <g clip-path="url(#disc)"><path d="M-60 24Q-20 6 4 28T60 20V60H-60Z" fill="#7bb04a"/>
-    ${(world?.trees || []).map(([x, z]) => `<circle cx="${(x * .95).toFixed(1)}" cy="${(z * .95).toFixed(1)}" r="4.500" fill="#4f8a35"/>`).join('')}<g id="mapAnswer"></g></g>
+    ${world.trees.map(([x, z]) => `<circle cx="${(x * .95).toFixed(1)}" cy="${(z * .95).toFixed(1)}" r="4.500" fill="#4f8a35"/>`).join('')}<g id="mapAnswer"></g></g>
     <circle r="50" fill="none" stroke="#17241a" stroke-width="2"/>
     ${[0, 90, 180, 270].map(a => `<path transform="rotate(${a})" d="M-4-57L0-49 4-57Z" fill="#17241a"/>`).join('')}
     <g id="mapYou"><path d="M0 0L-19-46A50 50 0 0 1 19-46Z" fill="#fff" opacity=".38"/><path d="M0-9L7 7 0 3-7 7Z" fill="#e4633f" stroke="#17241a" stroke-width="2" stroke-linejoin="round"/></g>`;
@@ -76,12 +65,12 @@
     if (guessing) { if (listens < 1) return; listens--; }
     showListens();
     const { start, end, animal } = hidden, length = VOICES[animal].length;
-    if (world) world.sounding = true;
+    world.sounding = true;
     getSpeaker().play(animal, {
       direction: t => start + (end - start) * Math.min(1, t / CHASE_SECONDS) - yaw,
       times: level.moves ? Math.ceil((CHASE_SECONDS + 1.6) / length) : Math.ceil(4.5 / length),
       echo: level.echo,
-      done: () => { if (world) world.sounding = false; }
+      done: () => { world.sounding = false; }
     });
   }
 
@@ -91,7 +80,7 @@
     hidden = { ...newRound(level), animal };
     guessing = true; listens = LISTENS; yaw = 0; facing = null; turning = 0;
     document.body.classList.remove('answered');
-    world?.hideAnimal();
+    world.hideAnimal();
     mapAnswer(null);
     $('quest').textContent = `Find the hidden animal! ${round + 1}/${ROUNDS}`;
     $('pointText').textContent = "It's this way!";
@@ -112,11 +101,11 @@
   function guess() {
     guessing = false; turning = 0;
     getSpeaker().stop();
-    if (world) world.sounding = false;
+    world.sounding = false;
     document.body.classList.add('answered');
     const at = wrap(yaw), miss = gap(at, hidden.end), points = scoreFor(miss), who = ANIMALS[hidden.animal].name;
     scores.push(points); misses.push(miss);
-    world?.showAnimal(hidden.animal, hidden.end);
+    world.showAnimal(hidden.animal, hidden.end);
     mapAnswer(at);
     facing = hidden.end;
     const row = document.createElement('div');
@@ -136,7 +125,7 @@
 
   function finish() {
     getSpeaker().stop();
-    if (world) world.sounding = false;
+    world.sounding = false;
     const sum = list => list.reduce((a, b) => a + b, 0), total = sum(scores);
     $('resultLevel').textContent = level.name + ' complete!';
     $('total').textContent = total;
@@ -157,8 +146,8 @@
   function toTitle() {
     speaker?.stop();
     hidden = null; guessing = false; turning = 0; facing = null;
-    if (world) world.sounding = false;
-    world?.hideAnimal();
+    world.sounding = false;
+    world.hideAnimal();
     $('log').replaceChildren();
     const best = readBest();
     $('levels').replaceChildren(...LEVELS.map(l => {
@@ -225,7 +214,8 @@
     }
     if (screen === 'title' && !STILL) yaw += dt * 1.5;
     $('mapYou').setAttribute('transform', `rotate(${yaw.toFixed(1)})`);
-    if (world) { world.yaw = yaw; world.draw(dt, screen === 'title'); }
+    world.yaw = yaw;
+    world.draw(dt, screen === 'title');
     requestAnimationFrame(tick);
   }
   toTitle();

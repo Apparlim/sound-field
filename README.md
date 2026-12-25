@@ -43,12 +43,13 @@ You get five sounds per level and a score out of 500.
 
 There are no audio files in here. `sounds.js` builds each animal call from basic waves, noise and a few filters. The browser's Web Audio panner then changes what each ear hears based on where the animal is. It uses HRTF, which is a model of how your head and ears shape sound.
 
-The field runs on three.js. One tuft of grass gets drawn up to 30,000 times, and a small shader makes it move in the wind. The game starts with about a third of that and adds more while your machine keeps up. My first version drew everything at once and crashed the graphics on a laptop, so now it's careful.
+The field is a 3D scene made with three.js, but your browser never runs it. My first version did, and it kept crashing the graphics on my laptop. Since the camera only turns on the spot, I now render the whole view ahead of time and save it as one wide picture. The game draws that on a normal 2D canvas, with Mira, the animals and some moving grass on top. It loads faster and works without a graphics card.
 
 - `logic.js` has the levels, the scoring and where things hide
 - `sounds.js` has the animal calls and the 3D audio
-- `models.js` builds Mira and the animals out of simple shapes
-- `world.js` is the field, the light and the camera
+- `view.js` draws the field and everything in it
+- `pictures/` has the rendered images
+- `art/` has the 3D scene and the script that makes those images
 - `icons.js` holds the small animal pictures
 - `game.js` connects all of it to the buttons and text
 
@@ -61,8 +62,8 @@ node --test
 ## Limitations
 
 - The 3D audio uses one average head shape, so it'll be more convincing for some people than others. Front versus back is the weakest part.
-- It hasn't been tested on many real phones or older graphics cards. Phones get less grass by default.
-- You need WebGL turned on.
+- It hasn't been tested on many real phones yet.
+- Most of the grass and all the trees stand still, since they're part of the picture. Only the grass near you moves.
 - Best scores live in your browser. Clear your site data and they're gone.
 - You can't play it without hearing in both ears. I don't have a good answer for that yet.
 
@@ -74,4 +75,4 @@ node --test
 
 ## Credits
 
-[three.js](https://threejs.org) (MIT) and the [Jost](https://indestructibletype.com/Jost.html) font (OFL). Copies of both are in `vendor/` with their licenses.
+[three.js](https://threejs.org) (MIT) and the [Jost](https://indestructibletype.com/Jost.html) font (OFL). Copies of three.js (in `art/vendor/`) and Jost (in `vendor/`) come with their licenses.

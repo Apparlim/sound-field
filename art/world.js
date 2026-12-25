@@ -1,21 +1,17 @@
+// Used by render.html to make the pictures. The game itself doesn't load this file.
 // The field: hills, grass that moves in the wind, trees, flowers and sunlight.
 // Angles: 0 is where you start looking (-Z) and they grow clockwise.
 
-const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const localFlag = key => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
-
 function makeWorld(canvas) {
-  const lite = localFlag('sound-field-lite');         // set after a crash, for a simpler field
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.shadowMap.enabled = !lite;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#cfe3a0', 30, 150);
   const camera = new THREE.PerspectiveCamera(50, 1, .1, 400);
   const time = { value: 0 };
-  const small = matchMedia('(pointer: coarse)').matches || innerWidth < 600;
+  const small = false;
 
   let seed = 11;
   const rand = (a = 0, b = 1) => a + (b - a) * ((seed = seed * 16807 % 2147483647) / 2147483647);
@@ -30,7 +26,7 @@ function makeWorld(canvas) {
   const sun = new THREE.DirectionalLight('#ffe7ab', 1.75);
   sun.position.set(-34, 46, -30);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(4096, 4096);
   Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 5, far: 130 });
   sun.shadow.bias = -.0012;
   sun.shadow.normalBias = .05;
@@ -43,7 +39,7 @@ function makeWorld(canvas) {
   blue.addColorStop(0, '#3f92d8'); blue.addColorStop(.32, '#8cc8ec'); blue.addColorStop(.5, '#eaf4cf'); blue.addColorStop(1, '#d5e7ae');
   s.fillStyle = blue; s.fillRect(0, 0, 2048, 512);
   for (let i = 0; i < 15; i++) {
-    const x = rand(150, 1900), y = rand(110, 200), w = rand(60, 140);
+    const x = 110 + i * 130 + rand(-40, 40), y = rand(186, 226), w = rand(34, 84);
     for (let k = 0; k < 16; k++) {
       const u = rand(-1, 1), r = w * .3 * (1.15 - Math.abs(u)) + 6;
       s.fillStyle = k < 6 ? '#dcebf4' : '#ffffff';
@@ -96,7 +92,7 @@ function makeWorld(canvas) {
   tuft.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
   tuft.setAttribute('normal', new THREE.Float32BufferAttribute(gn, 3));
   tuft.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
-  const count = lite ? 6000 : small ? 14000 : 30000, GRASS_START = Math.min(count, 10000);
+  const count = 80000;
   const grass = new THREE.InstancedMesh(tuft, windy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'transformed.xz += vec2(.16, .07) * gust * position.y * position.y * 2.;'), count);
   for (let i = 0; i < count; i++) {
     const a = rand(0, Math.PI * 2), r = .25 + 34 * Math.pow(rand(), .78), x = Math.sin(a) * r, z = Math.cos(a) * r;
@@ -153,7 +149,7 @@ function makeWorld(canvas) {
   const trees = [];
   const fits = (x, z, d) => spots.every(p => Math.hypot(p[0] - x, p[1] - z) > d);
   for (const [a, r, k] of [[.5, 13, 1.15], [-.62, 17, 1], [1.7, 14, 1.1], [2.75, 15, 1.2], [-2.3, 13.5, 1.05], [-1.45, 18, 1.2]]) spots.push([Math.sin(a) * r, -Math.cos(a) * r, k]);
-  for (let tries = 0; spots.length < (lite ? 24 : small ? 34 : 46) && tries < 900; tries++) {
+  for (let tries = 0; spots.length < (small ? 44 : 74) && tries < 900; tries++) {
     const a = rand(0, 6.28), r = rand(20, 88), x = Math.sin(a) * r, z = Math.cos(a) * r;
     if (fits(x, z, 6)) spots.push([x, z, rand(.8, 1.5)]);
   }
@@ -167,9 +163,9 @@ function makeWorld(canvas) {
       tp.setXYZ(i, mid.x + (tp.getX(i) - mid.x) * w, mid.y + (tp.getY(i) - mid.y) * w, mid.z + (tp.getZ(i) - mid.z) * w);
     }
     const cards = [], clumps = Array.from({ length: 9 }, (_, i) => i ? [bend + Math.cos(i * 2.4) * rand(.9, 1.8), rand(3.6, 5.6), Math.sin(i * 2.4) * rand(.9, 1.8), rand(1, 1.45)] : [bend, 5.6, 0, 1.6]);
-    for (const [cx, cy, cz, cr] of clumps) for (let i = 0; i < 18; i++) {
-      const y = 1 - 2 * (i + .5) / 18, q = i * 2.399, rr = Math.sqrt(1 - y * y), d = new THREE.Vector3(Math.cos(q) * rr, y, Math.sin(q) * rr);
-      const card = new THREE.PlaneGeometry(1.6, 1.6);
+    for (const [cx, cy, cz, cr] of clumps) for (let i = 0; i < 26; i++) {
+      const y = 1 - 2 * (i + .5) / 26, q = i * 2.399, rr = Math.sqrt(1 - y * y), d = new THREE.Vector3(Math.cos(q) * rr, y, Math.sin(q) * rr);
+      const card = new THREE.PlaneGeometry(1.35, 1.35);
       place.position.set(cx + d.x * cr * .8, cy + d.y * cr * .7, cz + d.z * cr * .8);
       place.lookAt(place.position.x + d.x + rand(-.5, .5), place.position.y + d.y + rand(-.5, .5), place.position.z + d.z + rand(-.5, .5));
       place.scale.setScalar(1); place.updateMatrix();
@@ -210,7 +206,7 @@ function makeWorld(canvas) {
   dg.fillStyle = glow; dg.fillRect(0, 0, 64, 64);
   const specks = new THREE.BufferGeometry(), home = Array.from({ length: 80 }, () => [rand(-13, 13), rand(.6, 5), rand(-13, 13)]);
   specks.setAttribute('position', new THREE.Float32BufferAttribute(home.flat(), 3));
-  scene.add(new THREE.Points(specks, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(dot), size: .2, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .8 })));
+  if (false) scene.add(new THREE.Points(specks, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(dot), size: .2, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .8 })));
 
   /* people and animals */
   const hero = makeHero();
@@ -220,83 +216,5 @@ function makeWorld(canvas) {
     m.delay = delay; m.visible = false; scene.add(m);
     return m;
   });
-  let animal = null, born = 0;
-
-  let aside = 0;
-  const world = {
-    trees, sounding: false, yaw: 0,
-    showAnimal(name, angle) {
-      this.hideAnimal();
-      const a = angle * Math.PI / 180, x = Math.sin(a) * 6.5, z = -Math.cos(a) * 6.5;
-      animal = makeAnimal(name);
-      animal.position.set(x, height(x, z) + .3, z);
-      animal.rotation.y = -a;
-      born = time.value;
-      scene.add(animal);
-    },
-    hideAnimal() { if (animal) scene.remove(animal); animal = null; },
-    resize() {
-      const w = innerWidth, h = innerHeight;
-      // never draw more than about a million pixels, however big the screen is
-      renderer.setPixelRatio(sharp * Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.1e6 / (w * h))));
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.fov = w < h ? 62 : 48;
-      camera.updateProjectionMatrix();
-    },
-    draw(dt, title) {
-      time.value += STILL ? 0 : dt;
-      const t = time.value, a = this.yaw * Math.PI / 180, dx = Math.sin(a), dz = -Math.cos(a);
-      hero.rotation.y = -a + (title ? .35 : 0);
-      hero.position.y = height(0, 0);
-      hero.scale.set(1, 1 + .008 * Math.sin(t * 2.2), 1);
-      hero.scarf.rotation.y = .12 * Math.sin(t * 2.6);
-      // on the title screen Mira stands to the right, beside the menu
-      aside += ((animal ? 1 : 0) - aside) * (STILL ? 1 : Math.min(1, dt * 4));
-      const wide = innerWidth > 620, shift = title ? (wide ? -1.25 : 0) : aside * (wide ? 1.25 : .75), far = title ? 4 : 4.6;
-      camera.position.set(-dx * far + Math.cos(a) * shift, title ? 1.7 : 2.35, -dz * far + Math.sin(a) * shift);
-      camera.lookAt(dx * 6 + Math.cos(a) * shift, title ? (wide ? 1.5 : -1.9) : .95, dz * 6 + Math.sin(a) * shift);
-      for (const r of rings) {
-        r.visible = this.sounding;
-        const k = STILL ? .4 : (t * .7 + r.delay) % 1;
-        r.scale.setScalar(.5 + k * 1.9);
-        r.position.y = .5;
-        r.material.opacity = (1 - k) * .85;
-      }
-      if (animal) {
-        const age = STILL ? 1 : Math.min(1, (t - born) / .5), k = 1.5 * (1 + 2.7 * (age - 1) ** 3 + 1.7 * (age - 1) ** 2);
-        animal.scale.setScalar(Math.max(.01, k));
-        animal.children[0].parent.position.y = height(animal.position.x, animal.position.z) + .3 + Math.abs(Math.sin(t * 3.4)) * .12;
-        animal.wings?.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (.45 + .4 * Math.sin(t * 45)); });
-      }
-      const p = specks.attributes.position;
-      for (let i = 0; i < home.length; i++) p.setXYZ(i, home[i][0] + Math.sin(t * .3 + i) * .9, home[i][1] + Math.sin(t * .5 + i * 2) * .5, home[i][2] + Math.cos(t * .27 + i) * .9);
-      p.needsUpdate = true;
-      renderer.render(scene, camera);
-      renderer.shadowMap.autoUpdate = false;           // trees don't move, so their shadows are drawn once
-      watchSpeed(dt);
-    }
-  };
-
-  // Start light. Add grass and sharpness only while the computer has time to spare,
-  // because too much at once can crash a small graphics chip.
-  let sharp = lite ? .5 : .75, slow = 0, frames = 0, settled = false;
-  grass.count = GRASS_START;
-  function watchSpeed(dt) {
-    slow += dt;
-    if (++frames < 40) return;
-    const average = slow / frames;
-    slow = frames = 0;
-    if (average > .027) {
-      settled = true;                                  // found the limit, so stop adding
-      if (sharp > .5) sharp -= .15; else grass.count = Math.max(4000, Math.floor(grass.count * .6));
-      world.resize();
-    } else if (average < .019 && !settled && !lite) {
-      if (grass.count < count) grass.count = Math.min(count, grass.count + 4000);
-      else if (sharp < 1) { sharp = Math.min(1, sharp + .1); world.resize(); }
-    }
-  }
-  world.resize();
-  addEventListener('resize', () => world.resize());
-  return world;
+  return { renderer, scene, camera, hero, grass, rings, height, trees, place };
 }
