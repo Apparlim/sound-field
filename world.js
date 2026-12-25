@@ -3,11 +3,14 @@
 
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const localFlag = key => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
+
 function makeWorld(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const lite = localFlag('sound-field-lite');         // set after a crash, for a simpler field
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite });
   renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !lite;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#cfe3a0', 30, 150);
   const camera = new THREE.PerspectiveCamera(50, 1, .1, 400);
@@ -27,7 +30,7 @@ function makeWorld(canvas) {
   const sun = new THREE.DirectionalLight('#ffe7ab', 1.75);
   sun.position.set(-34, 46, -30);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 5, far: 130 });
   sun.shadow.bias = -.0012;
   sun.shadow.normalBias = .05;
@@ -93,7 +96,7 @@ function makeWorld(canvas) {
   tuft.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
   tuft.setAttribute('normal', new THREE.Float32BufferAttribute(gn, 3));
   tuft.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
-  const count = small ? 20000 : 44000;
+  const count = lite ? 6000 : small ? 14000 : 30000, GRASS_START = Math.min(count, 10000);
   const grass = new THREE.InstancedMesh(tuft, windy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'transformed.xz += vec2(.16, .07) * gust * position.y * position.y * 2.;'), count);
   for (let i = 0; i < count; i++) {
     const a = rand(0, Math.PI * 2), r = .25 + 34 * Math.pow(rand(), .78), x = Math.sin(a) * r, z = Math.cos(a) * r;
@@ -150,7 +153,7 @@ function makeWorld(canvas) {
   const trees = [];
   const fits = (x, z, d) => spots.every(p => Math.hypot(p[0] - x, p[1] - z) > d);
   for (const [a, r, k] of [[.5, 13, 1.15], [-.62, 17, 1], [1.7, 14, 1.1], [2.75, 15, 1.2], [-2.3, 13.5, 1.05], [-1.45, 18, 1.2]]) spots.push([Math.sin(a) * r, -Math.cos(a) * r, k]);
-  for (let tries = 0; spots.length < (small ? 44 : 74) && tries < 900; tries++) {
+  for (let tries = 0; spots.length < (lite ? 24 : small ? 34 : 46) && tries < 900; tries++) {
     const a = rand(0, 6.28), r = rand(20, 88), x = Math.sin(a) * r, z = Math.cos(a) * r;
     if (fits(x, z, 6)) spots.push([x, z, rand(.8, 1.5)]);
   }
@@ -164,9 +167,9 @@ function makeWorld(canvas) {
       tp.setXYZ(i, mid.x + (tp.getX(i) - mid.x) * w, mid.y + (tp.getY(i) - mid.y) * w, mid.z + (tp.getZ(i) - mid.z) * w);
     }
     const cards = [], clumps = Array.from({ length: 9 }, (_, i) => i ? [bend + Math.cos(i * 2.4) * rand(.9, 1.8), rand(3.6, 5.6), Math.sin(i * 2.4) * rand(.9, 1.8), rand(1, 1.45)] : [bend, 5.6, 0, 1.6]);
-    for (const [cx, cy, cz, cr] of clumps) for (let i = 0; i < 26; i++) {
-      const y = 1 - 2 * (i + .5) / 26, q = i * 2.399, rr = Math.sqrt(1 - y * y), d = new THREE.Vector3(Math.cos(q) * rr, y, Math.sin(q) * rr);
-      const card = new THREE.PlaneGeometry(1.35, 1.35);
+    for (const [cx, cy, cz, cr] of clumps) for (let i = 0; i < 18; i++) {
+      const y = 1 - 2 * (i + .5) / 18, q = i * 2.399, rr = Math.sqrt(1 - y * y), d = new THREE.Vector3(Math.cos(q) * rr, y, Math.sin(q) * rr);
+      const card = new THREE.PlaneGeometry(1.6, 1.6);
       place.position.set(cx + d.x * cr * .8, cy + d.y * cr * .7, cz + d.z * cr * .8);
       place.lookAt(place.position.x + d.x + rand(-.5, .5), place.position.y + d.y + rand(-.5, .5), place.position.z + d.z + rand(-.5, .5));
       place.scale.setScalar(1); place.updateMatrix();
@@ -234,7 +237,8 @@ function makeWorld(canvas) {
     hideAnimal() { if (animal) scene.remove(animal); animal = null; },
     resize() {
       const w = innerWidth, h = innerHeight;
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, ratio));
+      // never draw more than about a million pixels, however big the screen is
+      renderer.setPixelRatio(sharp * Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.1e6 / (w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.fov = w < h ? 62 : 48;
@@ -274,16 +278,23 @@ function makeWorld(canvas) {
     }
   };
 
-  // Slow computer? Use fewer pixels, then less grass.
-  let ratio = 1.5, slow = 0, frames = 0;
+  // Start light. Add grass and sharpness only while the computer has time to spare,
+  // because too much at once can crash a small graphics chip.
+  let sharp = lite ? .5 : .75, slow = 0, frames = 0, settled = false;
+  grass.count = GRASS_START;
   function watchSpeed(dt) {
     slow += dt;
-    if (++frames < 50) return;
-    if (slow / frames > .03) {
-      if (ratio > 1) ratio = 1; else if (grass.count > 9000) grass.count = Math.floor(grass.count * .6); else ratio = Math.max(.6, ratio - .15);
-      world.resize();
-    }
+    if (++frames < 40) return;
+    const average = slow / frames;
     slow = frames = 0;
+    if (average > .027) {
+      settled = true;                                  // found the limit, so stop adding
+      if (sharp > .5) sharp -= .15; else grass.count = Math.max(4000, Math.floor(grass.count * .6));
+      world.resize();
+    } else if (average < .019 && !settled && !lite) {
+      if (grass.count < count) grass.count = Math.min(count, grass.count + 4000);
+      else if (sharp < 1) { sharp = Math.min(1, sharp + .1); world.resize(); }
+    }
   }
   world.resize();
   addEventListener('resize', () => world.resize());

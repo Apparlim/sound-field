@@ -43,7 +43,7 @@ You get five sounds per level and a score out of 500.
 
 There are no audio files in here. `sounds.js` builds each animal call from basic waves, noise and a few filters. The browser's Web Audio panner then changes what each ear hears based on where the animal is. It uses HRTF, which is a model of how your head and ears shape sound.
 
-The field runs on three.js. One tuft of grass gets drawn up to 44,000 times, and a small shader makes it move in the wind. If your machine can't keep up, the game lowers the resolution first and then thins out the grass.
+The field runs on three.js. One tuft of grass gets drawn up to 30,000 times, and a small shader makes it move in the wind. The game starts with about a third of that and adds more while your machine keeps up. My first version drew everything at once and crashed the graphics on a laptop, so now it's careful.
 
 - `logic.js` has the levels, the scoring and where things hide
 - `sounds.js` has the animal calls and the 3D audio

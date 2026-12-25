@@ -2,7 +2,18 @@
   const $ = id => document.getElementById(id);
   const names = Object.keys(ANIMALS), CHASE_SECONDS = 3.6;
   let world;
-  try { world = makeWorld($('view')); } catch (e) { console.error(e); $('title').querySelector('p').textContent = 'This game needs 3D graphics (WebGL), and this browser has them turned off.'; }
+
+  // If 3D won't start or crashes, the sounds, the map and the buttons still work.
+  function no3D() {
+    world = null;
+    $('view').style.visibility = 'hidden';
+    $('title').querySelector('p').textContent = "The 3D field couldn't start. Close and reopen your browser to bring it back. You can still play with the sounds and the map.";
+  }
+  $('view').addEventListener('webglcontextlost', () => {
+    try { localStorage.setItem('sound-field-lite', '1'); } catch {}   // use the simpler field next time
+    no3D();
+  });
+  try { world = makeWorld($('view')); } catch (e) { console.error(e); no3D(); }
 
   let speaker = null;
   const getSpeaker = () => speaker ??= new Speaker();
@@ -202,6 +213,7 @@
 
   let last = performance.now();
   function tick(now) {
+    if (now - last < 14) return requestAnimationFrame(tick);   // 60 pictures a second is plenty, even on fast screens
     const dt = Math.min(.1, Math.max(0, now - last) / 1000);
     last = now;
     yaw += turning * dt * 80;
