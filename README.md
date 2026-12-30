@@ -76,3 +76,5 @@ node --test
 ## Credits
 
 [three.js](https://threejs.org) (MIT) and the [Jost](https://indestructibletype.com/Jost.html) font (OFL). Copies of three.js (in `art/vendor/`) and Jost (in `vendor/`) come with their licenses.
+
+Everything else is mine, under the [MIT license](LICENSE).
